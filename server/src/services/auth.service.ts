@@ -2,6 +2,16 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma";
 import { generateAccessToken } from "../utils/jwt";
 
+export class AuthError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 401) {
+    super(message);
+    this.name = "AuthError";
+    this.statusCode = statusCode;
+  }
+}
+
 interface RegisterInput {
   name: string;
   email: string;
@@ -31,7 +41,7 @@ export async function registerUser(input: RegisterInput) {
   });
 
   if (existingUser) {
-    throw new Error("An account with this email already exists");
+    throw new AuthError("An account with this email already exists", 400);
   }
 
   const organizationSlug = `${organizationName
@@ -141,7 +151,7 @@ export async function loginUser(input: LoginInput) {
   });
 
   if (!user) {
-    throw new Error("Invalid email or password");
+    throw new AuthError("Invalid email or password", 401);
   }
 
   const passwordValid = await bcrypt.compare(
@@ -150,17 +160,17 @@ export async function loginUser(input: LoginInput) {
   );
 
   if (!passwordValid) {
-    throw new Error("Invalid email or password");
+    throw new AuthError("Invalid email or password", 401);
   }
 
   if (!user.isActive) {
-    throw new Error("Your account is inactive");
+    throw new AuthError("Your account is inactive", 403);
   }
 
   const membership = user.memberships[0];
 
   if (!membership) {
-    throw new Error("User is not associated with an organization");
+    throw new AuthError("User is not associated with an organization", 403);
   }
 
   const accessToken = generateAccessToken({

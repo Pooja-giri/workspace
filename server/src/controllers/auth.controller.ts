@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import {
+  AuthError,
   loginUser,
   registerUser,
 } from "../services/auth.service";
@@ -45,12 +46,16 @@ export async function register(
   } catch (error) {
     console.error("Register error:", error);
 
-    return res.status(400).json({
+    if (error instanceof AuthError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Registration failed",
+      message: "Registration failed",
     });
   }
 }
@@ -79,12 +84,16 @@ export async function login(
   } catch (error) {
     console.error("Login error:", error);
 
-    return res.status(401).json({
+    if (error instanceof AuthError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Login failed",
+      message: "Internal server error",
     });
   }
 }
